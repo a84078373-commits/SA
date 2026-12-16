@@ -12,6 +12,7 @@
 #include <WebServer.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
+#include <time.h>
 #include "web_ui.h"
 
 // --- Pin Definitions ---
@@ -34,9 +35,9 @@
 static const char *AP_SSID = "NFC-Access";
 static const char *AP_PASS = "nfc12345";
 
-// Home WiFi (ESP32 needs 2.4GHz — change away from *_5G if connection fails).
-static const char *HOME_WIFI_SSID = "Awad S_5G";
-static const char *HOME_WIFI_PASS = "A123456@";
+// Home WiFi (2.4GHz hotspot from iPad)
+static const char *HOME_WIFI_SSID = "iPad";
+static const char *HOME_WIFI_PASS = "12312311";
 
 // Cloud dashboard on Render
 static const char *CLOUD_BASE_URL = "https://sa-avyc.onrender.com";
@@ -240,6 +241,46 @@ void startSoftApFallback()
   wifiModeLabel = "ap";
 }
 
+// Mecca / Riyadh timezone = UTC+3 (no daylight saving)
+void syncTimeMecca()
+{
+  configTime(3 * 3600, 0, "pool.ntp.org", "time.google.com", "time.nist.gov");
+
+  struct tm timeinfo;
+  bool ok = false;
+  uint32_t start = millis();
+  while ((millis() - start) < 12000)
+  {
+    if (getLocalTime(&timeinfo, 1000))
+    {
+      ok = true;
+      break;
+    }
+    delay(200);
+  }
+
+  if (!ok)
+  {
+    Serial.println("{\"event\":\"time_sync_failed\"}");
+    return;
+  }
+
+  RtcDateTime dt(
+      timeinfo.tm_year + 1900,
+      timeinfo.tm_mon + 1,
+      timeinfo.tm_mday,
+      timeinfo.tm_hour,
+      timeinfo.tm_min,
+      timeinfo.tm_sec);
+  Rtc.SetDateTime(dt);
+
+  char buf[40];
+  snprintf(buf, sizeof(buf), "%04d-%02d-%02d %02d:%02d:%02d",
+           timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday,
+           timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
+  Serial.println(String("{\"event\":\"time_synced\",\"tz\":\"Asia/Riyadh\",\"local\":\"") + buf + "\"}");
+}
+
 void applyWifiFromPrefs(bool restartHttp = false)
 {
   String ssid = prefsWifi.getString("ssid", "");
@@ -257,7 +298,9 @@ void applyWifiFromPrefs(bool restartHttp = false)
       lcdMain.print("WiFi OK");
       lcdMain.setCursor(0, 1);
       lcdMain.print(WiFi.localIP());
-      delay(2000);
+      delay(500);
+      syncTimeMecca();
+      delay(500);
       maybeSyncCloud(true);
       if (restartHttp)
         server.begin();
