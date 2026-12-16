@@ -115,14 +115,17 @@ app.get("/api/last_scan", (_req, res) => {
 
 app.get("/api/status", (_req, res) => {
   const lastSeen = store.device.last_seen ? Date.parse(store.device.last_seen) : 0;
-  const online = lastSeen && Date.now() - lastSeen < 90_000;
+  const ageMs = lastSeen ? Date.now() - lastSeen : null;
+  const online = Boolean(lastSeen && ageMs < 120_000);
   res.json({
     mode: "cloud",
-    url: process.env.RENDER_EXTERNAL_URL || "",
+    url: process.env.RENDER_EXTERNAL_URL || "https://sa-avyc.onrender.com",
     user_count: usersArray().length,
     last_uid: store.device.last_uid || null,
-    device_online: Boolean(online),
+    device_online: online,
+    device_status_text: online ? "متصلة" : "غير متصلة",
     device_last_seen: store.device.last_seen,
+    device_last_seen_sec: ageMs == null ? null : Math.floor(ageMs / 1000),
     device_ip: store.device.ip,
     device_ssid: store.device.ssid,
     uptime_sec: Math.floor(process.uptime()),

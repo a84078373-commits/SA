@@ -95,6 +95,33 @@
       font-size: 0.8rem; white-space: pre-wrap; word-break: break-word;
       border-bottom: 1px dashed var(--line); padding: 0.45rem 0;
     }
+    .device-banner {
+      margin: 1rem 0 0;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      background: #121b26;
+    }
+    .device-banner.online {
+      border-color: rgba(34, 160, 107, 0.55);
+      background: rgba(34, 160, 107, 0.12);
+    }
+    .device-banner.offline {
+      border-color: rgba(194, 65, 65, 0.55);
+      background: rgba(194, 65, 65, 0.12);
+    }
+    .device-banner .dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      display: inline-block; margin-left: 0.5rem;
+    }
+    .device-banner.online .dot { background: #22a06b; box-shadow: 0 0 10px #22a06b; }
+    .device-banner.offline .dot { background: #c24141; }
+    .device-banner strong { font-size: 1.05rem; }
   </style>
 </head>
 <body>
@@ -102,6 +129,13 @@
     <div class="wrap" style="padding-top:0;padding-bottom:1rem;">
       <h1>لوحة تحكم الدخول NFC (سحابية)</h1>
       <p class="sub">إدارة المستخدمين والسجلات من الدومين — القطعة تتزامن عبر الإنترنت</p>
+      <div id="deviceBanner" class="device-banner offline">
+        <div>
+          <span class="dot"></span>
+          <strong id="deviceBannerText">حالة القطعة: جاري التحقق...</strong>
+          <div class="hint" id="deviceBannerSub" style="margin:0.35rem 0 0;">—</div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -274,14 +308,33 @@
       await loadLogs();
     }
 
+    function updateDeviceBanner(s) {
+      const banner = document.getElementById('deviceBanner');
+      const text = document.getElementById('deviceBannerText');
+      const sub = document.getElementById('deviceBannerSub');
+      const online = !!s.device_online;
+      banner.classList.toggle('online', online);
+      banner.classList.toggle('offline', !online);
+      text.textContent = online ? 'حالة القطعة: متصلة' : 'حالة القطعة: غير متصلة';
+      if (online) {
+        const sec = s.device_last_seen_sec == null ? '—' : s.device_last_seen_sec + ' ث';
+        sub.textContent = `آخر تواصل قبل ${sec} · الشبكة: ${s.device_ssid || '—'} · IP: ${s.device_ip || '—'}`;
+      } else if (s.device_last_seen) {
+        sub.textContent = `آخر ظهور: ${s.device_last_seen} · تأكد من واي فاي 2.4 ورفع الفرموير`;
+      } else {
+        sub.textContent = 'ما وصل أي تواصل من القطعة بعد. ارفع الفرموير الجديد وشغّل واي فاي 2.4';
+      }
+    }
+
     async function loadStatus() {
       const s = await api('/api/status');
+      updateDeviceBanner(s);
       document.getElementById('statusBox').innerHTML = `
-        <div class="stat"><span class="muted">وضع الخدمة</span><b>سحابة Render</b></div>
-        <div class="stat"><span class="muted">حالة القطعة</span><b>${s.device_online ? 'متصلة' : 'غير متصلة / نائمة'}</b></div>
-        <div class="stat"><span class="muted">آخر ظهور للقطعة</span><b>${escapeHtml(s.device_last_seen || '—')}</b></div>
+        <div class="stat"><span class="muted">حالة القطعة</span><b>${s.device_online ? 'متصلة ✅' : 'غير متصلة ❌'}</b></div>
+        <div class="stat"><span class="muted">آخر ظهور</span><b>${escapeHtml(s.device_last_seen || '—')}</b></div>
         <div class="stat"><span class="muted">آخر بطاقة</span><b>${escapeHtml(s.last_uid || '—')}</b></div>
         <div class="stat"><span class="muted">عدد المستخدمين</span><b>${s.user_count}</b></div>
+        <div class="stat"><span class="muted">شبكة القطعة</span><b>${escapeHtml(s.device_ssid || '—')}</b></div>
         <div class="stat"><span class="muted">IP القطعة</span><b>${escapeHtml(s.device_ip || '—')}</b></div>
       `;
     }
@@ -296,7 +349,8 @@
     setInterval(() => {
       loadStatus().catch(() => {});
       if (document.getElementById('logs').classList.contains('active')) loadLogs().catch(() => {});
-    }, 5000);
+      if (document.getElementById('users').classList.contains('active')) loadUsers().catch(() => {});
+    }, 4000);
   </script>
 </body>
 </html>

@@ -38,11 +38,10 @@ static const char *AP_PASS = "nfc12345";
 static const char *HOME_WIFI_SSID = "Awad S_5G";
 static const char *HOME_WIFI_PASS = "A123456@";
 
-// Cloud dashboard on Render (replace after deploy).
-// Example: https://nfc-access-xxxx.onrender.com
-static const char *CLOUD_BASE_URL = "https://YOUR-APP.onrender.com";
+// Cloud dashboard on Render
+static const char *CLOUD_BASE_URL = "https://sa-avyc.onrender.com";
 static const char *DEVICE_API_KEY = "nfc-device-secret-change-me";
-static const uint32_t CLOUD_SYNC_MS = 30000;
+static const uint32_t CLOUD_SYNC_MS = 20000;
 
 LiquidCrystalArabic lcdAdmin(0x27, 16, 2); // Admin Screen
 LiquidCrystalArabic lcdMain(0x23, 16, 2);  // Main Greeting Screen
