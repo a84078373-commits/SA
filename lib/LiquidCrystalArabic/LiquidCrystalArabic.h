@@ -1,3 +1,4 @@
+#pragma once
 #include <LiquidCrystal.h>
 
 #define UTF_SPACE                 32
