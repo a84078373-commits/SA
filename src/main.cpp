@@ -158,17 +158,68 @@ bool postScanToCloud(const String &jsonOutput)
   return ok;
 }
 
+bool applyPendingTimeFromCloud(JsonVariantConst pending)
+{
+  if (pending.isNull() || !pending.is<JsonObjectConst>())
+    return false;
+
+  int year = pending["year"] | 0;
+  int month = pending["month"] | 0;
+  int day = pending["day"] | 0;
+  int hour = pending["hour"] | 0;
+  int minute = pending["minute"] | 0;
+  int second = pending["second"] | 0;
+  if (year < 2020 || month < 1 || month > 12 || day < 1 || day > 31)
+    return false;
+
+  Rtc.SetDateTime(RtcDateTime(year, month, day, hour, minute, second));
+  isIdleScreenDrawn = false;
+  Serial.println("{\"event\":\"time_set_from_dashboard\"}");
+  return true;
+}
+
 bool cloudHeartbeat()
 {
+  RtcDateTime now = Rtc.GetDateTime();
+  char localBuf[32];
+  snprintf(localBuf, sizeof(localBuf), "%04u-%02u-%02u %02u:%02u:%02u",
+           now.Year(), now.Month(), now.Day(), now.Hour(), now.Minute(), now.Second());
+
   JsonDocument doc;
   doc["ip"] = WiFi.localIP().toString();
   doc["ssid"] = WiFi.SSID();
+  doc["local_time"] = localBuf;
   if (lastScannedUID.length())
     doc["last_uid"] = lastScannedUID;
   String body;
   serializeJson(doc, body);
   String resp;
-  return cloudPost("/api/device/heartbeat", body, resp);
+  if (!cloudPost("/api/device/heartbeat", body, resp))
+    return false;
+
+  JsonDocument reply;
+  if (!deserializeJson(reply, resp))
+  {
+    if (applyPendingTimeFromCloud(reply["pending_time"]))
+    {
+      RtcDateTime synced = Rtc.GetDateTime();
+      char syncedBuf[32];
+      snprintf(syncedBuf, sizeof(syncedBuf), "%04u-%02u-%02u %02u:%02u:%02u",
+               synced.Year(), synced.Month(), synced.Day(),
+               synced.Hour(), synced.Minute(), synced.Second());
+
+      JsonDocument ack;
+      ack["ip"] = WiFi.localIP().toString();
+      ack["ssid"] = WiFi.SSID();
+      ack["local_time"] = syncedBuf;
+      ack["time_ack"] = true;
+      String ackBody;
+      serializeJson(ack, ackBody);
+      String ackResp;
+      cloudPost("/api/device/heartbeat", ackBody, ackResp);
+    }
+  }
+  return true;
 }
 
 void maybeSyncCloud(bool force = false)

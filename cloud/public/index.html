@@ -232,6 +232,7 @@
       <button class="active" data-tab="dashboard">الرئيسية</button>
       <button data-tab="users">المستخدمون</button>
       <button data-tab="logs">السجلات</button>
+      <button data-tab="settings">الوقت</button>
     </nav>
 
     <section id="dashboard" class="panel active">
@@ -306,6 +307,30 @@
           <button class="danger" id="clearLogs">مسح السجلات</button>
         </div>
         <div class="live-feed" id="logsBox"></div>
+      </div>
+    </section>
+
+    <section id="settings" class="panel">
+      <div class="card">
+        <h2>ضبط تاريخ ووقت الشاشة (توقيت مكة)</h2>
+        <p class="empty" style="padding-top:0;">بعد الحفظ، القطعة تأخذ الوقت خلال ثوانٍ وتحدّث شاشة LCD.</p>
+        <div class="row-form" style="margin-top:0.75rem;">
+          <div>
+            <label>التاريخ والوقت</label>
+            <input id="deviceDateTime" type="datetime-local" />
+          </div>
+          <div>
+            <label>وقت القطعة الحالي</label>
+            <input id="deviceLocalTime" readonly placeholder="—" />
+          </div>
+          <div>
+            <button class="action" id="saveTime">تطبيق على القطعة</button>
+          </div>
+          <div>
+            <button class="ghost" id="useNowMecca" style="width:100%;padding:0.7rem 0.8rem;">تعبئة الوقت الآن</button>
+          </div>
+        </div>
+        <p class="empty" id="timeHint">الحالة: —</p>
       </div>
     </section>
   </div>
@@ -453,6 +478,33 @@
       }
     }
 
+    function fillNowMecca() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Riyadh',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: false
+      }).formatToParts(new Date());
+      const get = (t) => parts.find(p => p.type === t)?.value;
+      document.getElementById('deviceDateTime').value =
+        `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+    }
+
+    async function saveDeviceTime() {
+      const raw = document.getElementById('deviceDateTime').value;
+      if (!raw) { toast('اختر التاريخ والوقت'); return; }
+      const [datePart, timePart] = raw.split('T');
+      const [y, m, d] = datePart.split('-').map(Number);
+      const [hh, mm] = timePart.split(':').map(Number);
+      await api('/api/time', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ year: y, month: m, day: d, hour: hh, minute: mm, second: 0 })
+      });
+      document.getElementById('timeHint').textContent = 'تم الإرسال — بانتظار القطعة لتحديث الشاشة...';
+      toast('تم إرسال الوقت للقطعة');
+    }
+
     async function loadStatus() {
       const s = await api('/api/status');
       const pill = document.getElementById('devicePill');
@@ -462,6 +514,13 @@
       document.getElementById('deviceMeta').textContent = online
         ? `آخر تواصل قبل ${s.device_last_seen_sec ?? '—'} ث · ${s.device_ssid || '—'} · ${s.device_ip || '—'}`
         : (s.device_last_seen ? `آخر ظهور: ${formatMecca(s.device_last_seen)}` : 'بانتظار أول تواصل من القطعة');
+      document.getElementById('deviceLocalTime').value = s.device_local_time || '—';
+      if (s.pending_time) {
+        document.getElementById('timeHint').textContent =
+          `بانتظار التطبيق على القطعة: ${s.pending_time.year}-${s.pending_time.month}-${s.pending_time.day} ${s.pending_time.hour}:${String(s.pending_time.minute).padStart(2,'0')}`;
+      } else if (s.device_local_time) {
+        document.getElementById('timeHint').textContent = `وقت الشاشة الحالي: ${s.device_local_time}`;
+      }
     }
 
     async function loadStats() {
@@ -570,6 +629,9 @@
     document.getElementById('useLastUid').onclick = () => useLastUid().catch(e => toast(e.message));
     document.getElementById('refreshLogs').onclick = () => loadStats().catch(e => toast(e.message));
     document.getElementById('clearLogs').onclick = () => clearLogs().catch(e => toast(e.message));
+    document.getElementById('saveTime').onclick = () => saveDeviceTime().catch(e => toast(e.message));
+    document.getElementById('useNowMecca').onclick = () => fillNowMecca();
+    fillNowMecca();
 
     Promise.all([loadStatus(), loadStats(), loadUsers()]).catch(e => toast(e.message));
     setInterval(() => {

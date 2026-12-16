@@ -17,12 +17,14 @@ function defaultStore() {
   return {
     users: {},
     logs: [],
+    pending_time: null,
     device: {
       last_seen: null,
       last_uid: null,
       online: false,
       ip: null,
       ssid: null,
+      local_time: null,
     },
   };
 }
@@ -205,8 +207,52 @@ app.get("/api/status", (_req, res) => {
     device_last_seen_sec: ageMs == null ? null : Math.floor(ageMs / 1000),
     device_ip: store.device.ip,
     device_ssid: store.device.ssid,
+    device_local_time: store.device.local_time || null,
+    pending_time: store.pending_time || null,
     uptime_sec: Math.floor(process.uptime()),
   });
+});
+
+app.get("/api/time", (_req, res) => {
+  res.json({
+    pending_time: store.pending_time || null,
+    device_local_time: store.device.local_time || null,
+  });
+});
+
+app.post("/api/time", (req, res) => {
+  const y = Number(req.body.year);
+  const m = Number(req.body.month);
+  const d = Number(req.body.day);
+  const hh = Number(req.body.hour);
+  const mm = Number(req.body.minute);
+  const ss = Number(req.body.second || 0);
+  if (
+    !y ||
+    m < 1 ||
+    m > 12 ||
+    d < 1 ||
+    d > 31 ||
+    hh < 0 ||
+    hh > 23 ||
+    mm < 0 ||
+    mm > 59 ||
+    ss < 0 ||
+    ss > 59
+  ) {
+    return res.status(400).json({ error: "invalid datetime" });
+  }
+  store.pending_time = {
+    year: y,
+    month: m,
+    day: d,
+    hour: hh,
+    minute: mm,
+    second: ss,
+    set_at: new Date().toISOString(),
+  };
+  saveStore(store);
+  res.json({ status: "queued", pending_time: store.pending_time });
 });
 
 app.get("/api/device/users", requireDeviceKey, (_req, res) => {
@@ -249,8 +295,16 @@ app.post("/api/device/heartbeat", requireDeviceKey, (req, res) => {
   store.device.ip = req.body.ip || store.device.ip;
   store.device.ssid = req.body.ssid || store.device.ssid;
   if (req.body.last_uid) store.device.last_uid = String(req.body.last_uid).toUpperCase();
+  if (req.body.local_time) store.device.local_time = String(req.body.local_time);
+  if (req.body.time_ack) {
+    store.pending_time = null;
+  }
   saveStore(store);
-  res.json({ status: "ok", user_count: usersArray().length });
+  res.json({
+    status: "ok",
+    user_count: usersArray().length,
+    pending_time: store.pending_time || null,
+  });
 });
 
 app.get("*", (_req, res) => {
