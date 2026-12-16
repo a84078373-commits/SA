@@ -221,7 +221,24 @@ app.post("/api/device/scan", requireDeviceKey, (req, res) => {
   });
   store.logs.push(line);
   if (store.logs.length > 1000) store.logs = store.logs.slice(-1000);
-  if (body.uid) store.device.last_uid = String(body.uid).toUpperCase();
+
+  const uid = String(body.uid || "")
+    .trim()
+    .toUpperCase();
+  if (uid) {
+    store.device.last_uid = uid;
+    // Keep Users tab in sync with cards the device already knows
+    const existing = store.users[uid];
+    const name =
+      (body.user_name && String(body.user_name).trim()) ||
+      (existing && existing.name) ||
+      `بطاقة ${uid.slice(-4)}`;
+    let active = existing ? Number(existing.active) : 0;
+    if (body.status === "authorized") active = 1;
+    else if (body.status === "inactive") active = 0;
+    store.users[uid] = { name, active };
+  }
+
   store.device.last_seen = new Date().toISOString();
   saveStore(store);
   res.json({ status: "ok" });
