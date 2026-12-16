@@ -1,0 +1,13 @@
+.vscode/
+.pio/
+.idea/
+*.pyc
+__pycache__/
+cloud/node_modules/
+cloud/data/
+cloud/.env
+.env
+.DS_Store
+Thumbs.db
+*.bin
+*.elf
