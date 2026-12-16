@@ -4,7 +4,8 @@ services:
     runtime: node
     plan: free
     buildCommand: npm install
-    startCommand: npm start
+    startCommand: node cloud/server.js
+    healthCheckPath: /api/health
     envVars:
       - key: DEVICE_API_KEY
         generateValue: true

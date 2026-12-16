@@ -4,11 +4,10 @@
   "private": true,
   "description": "NFC access control - cloud dashboard",
   "engines": {
-    "node": ">=18"
+    "node": "20.x"
   },
   "scripts": {
-    "start": "npm --prefix cloud start",
-    "install:cloud": "npm --prefix cloud install",
+    "start": "node cloud/server.js",
     "postinstall": "npm --prefix cloud install"
   }
 }

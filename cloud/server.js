@@ -240,6 +240,6 @@ app.get("*", (_req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-app.listen(PORT, () => {
-  console.log(`NFC cloud listening on :${PORT}`);
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`NFC cloud listening on 0.0.0.0:${PORT}`);
 });
