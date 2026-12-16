@@ -61,12 +61,85 @@ function usersArray() {
   }));
 }
 
+function parseLog(entry) {
+  try {
+    return typeof entry === "string" ? JSON.parse(entry) : entry;
+  } catch {
+    return { raw: entry };
+  }
+}
+
+function parsedLogs() {
+  return store.logs.map(parseLog).filter(Boolean);
+}
+
 function requireDeviceKey(req, res, next) {
   const key = req.header("X-Device-Key") || req.query.key || "";
   if (key !== DEVICE_API_KEY) {
     return res.status(401).json({ error: "unauthorized device" });
   }
   return next();
+}
+
+function buildStats() {
+  const logs = parsedLogs();
+  const now = Date.now();
+  const dayAgo = now - 24 * 60 * 60 * 1000;
+
+  let authorized = 0;
+  let denied = 0;
+  let inactive = 0;
+  const hourly = Array.from({ length: 24 }, () => ({ total: 0, ok: 0, bad: 0 }));
+  const byUser = {};
+
+  for (const log of logs) {
+    const status = String(log.status || "");
+    const t = Date.parse(log.received_at || "") || Number(log.timestamp) * 1000 || 0;
+    if (status === "authorized") authorized += 1;
+    else if (status === "inactive") inactive += 1;
+    else if (status) denied += 1;
+
+    if (t >= dayAgo) {
+      const hourIndex = Math.floor((t - dayAgo) / (60 * 60 * 1000));
+      const idx = Math.min(23, Math.max(0, hourIndex));
+      hourly[idx].total += 1;
+      if (status === "authorized") hourly[idx].ok += 1;
+      else hourly[idx].bad += 1;
+    }
+
+    const name = log.user_name || log.uid || "غير معروف";
+    if (!byUser[name]) byUser[name] = 0;
+    byUser[name] += 1;
+  }
+
+  const topUsers = Object.entries(byUser)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([name, count]) => ({ name, count }));
+
+  const hourLabels = hourly.map((_, i) => {
+    const d = new Date(dayAgo + i * 3600000);
+    return `${String(d.getHours()).padStart(2, "0")}:00`;
+  });
+
+  return {
+    totals: {
+      scans: logs.length,
+      authorized,
+      denied,
+      inactive,
+      users: usersArray().length,
+      active_users: usersArray().filter((u) => u.active).length,
+    },
+    hourly: {
+      labels: hourLabels,
+      total: hourly.map((h) => h.total),
+      authorized: hourly.map((h) => h.ok),
+      denied: hourly.map((h) => h.bad),
+    },
+    top_users: topUsers,
+    recent: logs.slice(-30).reverse(),
+  };
 }
 
 app.get("/api/health", (_req, res) => {
@@ -100,13 +173,17 @@ app.delete("/api/users", (req, res) => {
 });
 
 app.get("/api/logs", (_req, res) => {
-  res.json({ logs: store.logs.slice(-500) });
+  res.json({ logs: store.logs.slice(-500), events: parsedLogs().slice(-500).reverse() });
 });
 
 app.post("/api/logs/clear", (_req, res) => {
   store.logs = [];
   saveStore(store);
   res.json({ status: "cleared" });
+});
+
+app.get("/api/stats", (_req, res) => {
+  res.json(buildStats());
 });
 
 app.get("/api/last_scan", (_req, res) => {
@@ -132,7 +209,6 @@ app.get("/api/status", (_req, res) => {
   });
 });
 
-// ---- Device endpoints (ESP32) ----
 app.get("/api/device/users", requireDeviceKey, (_req, res) => {
   res.json({ users: usersArray() });
 });

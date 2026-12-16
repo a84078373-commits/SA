@@ -3,197 +3,310 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>لوحة تحكم NFC سحابية</title>
+  <title>لوحة تحكم NFC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #0f1720;
-      --line: #2a3a4d;
-      --text: #e8eef6;
-      --muted: #93a4b8;
-      --accent: #1f8f6c;
-      --danger: #c24141;
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --ink: #15202b;
+      --muted: #667788;
+      --line: #e4e9ee;
+      --teal: #0f766e;
+      --teal-soft: #e6f4f2;
+      --amber: #b45309;
+      --amber-soft: #fff7ed;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --ok: #047857;
+      --shadow: 0 10px 30px rgba(21, 32, 43, 0.06);
+      --radius: 18px;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Segoe UI", Tahoma, sans-serif;
+      font-family: "IBM Plex Sans Arabic", "Cairo", sans-serif;
+      color: var(--ink);
       background:
-        radial-gradient(900px 400px at 100% -10%, #1d3a33 0%, transparent 55%),
-        radial-gradient(700px 360px at -10% 0%, #2a2418 0%, transparent 50%),
+        radial-gradient(900px 420px at 100% -10%, #dceeea 0%, transparent 55%),
+        radial-gradient(700px 360px at -5% 0%, #eef2f6 0%, transparent 50%),
         var(--bg);
-      color: var(--text);
       min-height: 100vh;
     }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 1.25rem 1.25rem 2.5rem; }
     header {
-      padding: 1.25rem 1.25rem 0.5rem;
-      border-bottom: 1px solid var(--line);
-      background: rgba(15, 23, 32, 0.85);
-      position: sticky;
-      top: 0;
-      z-index: 5;
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
     }
-    h1 { margin: 0; font-size: 1.35rem; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 0.35rem; }
-    .wrap { max-width: 920px; margin: 0 auto; padding: 1rem 1.25rem 2.5rem; }
-    .tabs { display: flex; gap: 0.5rem; margin: 1rem 0; flex-wrap: wrap; }
-    .tab {
+    .brand h1 {
+      margin: 0;
+      font-family: "Cairo", sans-serif;
+      font-size: clamp(1.6rem, 3vw, 2.1rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .brand p { margin: 0.35rem 0 0; color: var(--muted); }
+    .device-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.7rem 1rem;
+      border-radius: 999px;
+      background: var(--surface);
       border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      font-weight: 700;
+    }
+    .device-pill .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--rose);
+    }
+    .device-pill.online .dot {
+      background: var(--ok);
+      box-shadow: 0 0 0 4px rgba(4, 120, 87, 0.15);
+    }
+    .device-meta { color: var(--muted); font-size: 0.85rem; font-weight: 500; margin-top: 0.35rem; text-align: left; }
+    .nav {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.35rem;
+      width: fit-content;
+      box-shadow: var(--shadow);
+    }
+    .nav button {
+      border: 0;
       background: transparent;
-      color: var(--text);
-      padding: 0.55rem 0.9rem;
-      border-radius: 8px;
+      color: var(--muted);
+      padding: 0.65rem 1rem;
+      border-radius: 999px;
       cursor: pointer;
+      font: inherit;
+      font-weight: 700;
     }
-    .tab.active { background: var(--accent); border-color: var(--accent); }
-    .panel {
-      display: none;
-      border: 1px solid var(--line);
-      background: rgba(24, 34, 48, 0.92);
-      border-radius: 12px;
-      padding: 1rem;
+    .nav button.active {
+      background: var(--ink);
+      color: #fff;
     }
+    .panel { display: none; }
     .panel.active { display: block; }
-    .row { display: grid; gap: 0.6rem; grid-template-columns: 1fr; }
-    @media (min-width: 720px) {
-      .row.cols-3 { grid-template-columns: 1.2fr 1.4fr 0.8fr auto; align-items: end; }
-      .status-box { grid-template-columns: 1fr 1fr; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.85rem;
+      margin-bottom: 1rem;
     }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
-    input, select, button {
-      width: 100%;
-      border-radius: 8px;
+    @media (min-width: 800px) {
+      .kpis { grid-template-columns: repeat(4, 1fr); }
+      .grid-2 { grid-template-columns: 1.4fr 1fr; }
+      .row-form { grid-template-columns: 1.1fr 1.3fr 0.8fr auto; align-items: end; }
+    }
+    .kpi, .card {
+      background: var(--surface);
       border: 1px solid var(--line);
-      background: #101821;
-      color: var(--text);
-      padding: 0.65rem 0.75rem;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .kpi { padding: 1rem 1.1rem; }
+    .kpi .label { color: var(--muted); font-size: 0.88rem; font-weight: 600; }
+    .kpi .value {
+      margin-top: 0.35rem;
+      font-size: 1.85rem;
+      font-weight: 800;
+      font-family: "Cairo", sans-serif;
+      letter-spacing: -0.03em;
+    }
+    .kpi.ok { background: linear-gradient(180deg, #fff, var(--teal-soft)); }
+    .kpi.bad { background: linear-gradient(180deg, #fff, var(--rose-soft)); }
+    .kpi.warn { background: linear-gradient(180deg, #fff, var(--amber-soft)); }
+    .grid-2 { display: grid; gap: 0.85rem; grid-template-columns: 1fr; margin-bottom: 1rem; }
+    .card { padding: 1rem 1.1rem; }
+    .card h2 {
+      margin: 0 0 0.85rem;
+      font-size: 1.05rem;
+      font-family: "Cairo", sans-serif;
+      font-weight: 800;
+    }
+    .chart-wrap { position: relative; height: 260px; }
+    .live-feed { display: grid; gap: 0.55rem; max-height: 420px; overflow: auto; }
+    .scan-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.75rem 0.85rem;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #fbfcfd;
+    }
+    .scan-item.authorized { border-color: #b7e4d5; background: #f3fbf8; }
+    .scan-item.denied, .scan-item.unauthorized { border-color: #fecdd3; background: #fff7f8; }
+    .scan-item.inactive { border-color: #fde68a; background: #fffbeb; }
+    .scan-item .who { font-weight: 700; }
+    .scan-item .meta { color: var(--muted); font-size: 0.82rem; margin-top: 0.15rem; }
+    .tag {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 0.28rem 0.55rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .tag.ok { background: #d1fae5; color: #065f46; }
+    .tag.bad { background: #ffe4e6; color: #9f1239; }
+    .tag.warn { background: #fef3c7; color: #92400e; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; font-weight: 600; }
+    input, select, button.action {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      padding: 0.7rem 0.8rem;
       font: inherit;
     }
-    button { cursor: pointer; background: var(--accent); border-color: var(--accent); font-weight: 600; }
-    button.secondary { background: #243246; border-color: var(--line); }
-    button.danger { background: var(--danger); border-color: var(--danger); }
-    button.small { width: auto; padding: 0.4rem 0.7rem; font-size: 0.85rem; }
-    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; }
-    th, td { text-align: right; padding: 0.65rem 0.4rem; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
-    th { color: var(--muted); }
-    .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
-    .badge.on { background: rgba(34, 160, 107, 0.2); color: #7ddea8; }
-    .badge.off { background: rgba(194, 65, 65, 0.2); color: #f0a0a0; }
-    .muted { color: var(--muted); }
-    .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-    .status-box { display: grid; gap: 0.5rem; grid-template-columns: 1fr; }
-    .stat { border: 1px solid var(--line); border-radius: 10px; padding: 0.8rem; background: #121b26; }
-    .stat b { display: block; font-size: 1.05rem; margin-top: 0.2rem; word-break: break-all; }
+    button.action {
+      cursor: pointer;
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+      font-weight: 700;
+    }
+    button.ghost, button.danger {
+      cursor: pointer;
+      width: auto;
+      border-radius: 10px;
+      padding: 0.4rem 0.7rem;
+      font: inherit;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    button.danger { color: var(--rose); border-color: #fecdd3; background: var(--rose-soft); }
+    .row-form { display: grid; gap: 0.65rem; grid-template-columns: 1fr; }
+    .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.75rem 0; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: right; padding: 0.7rem 0.35rem; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+    th { color: var(--muted); font-weight: 700; }
     .toast {
       position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%);
-      background: #0b1220; border: 1px solid var(--line); padding: 0.7rem 1rem;
-      border-radius: 999px; display: none; z-index: 20;
+      background: var(--ink); color: #fff; padding: 0.75rem 1.1rem;
+      border-radius: 999px; display: none; z-index: 20; font-weight: 700;
     }
     .toast.show { display: block; }
-    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
-    .log-line {
-      font-family: ui-monospace, Consolas, monospace;
-      font-size: 0.8rem; white-space: pre-wrap; word-break: break-word;
-      border-bottom: 1px dashed var(--line); padding: 0.45rem 0;
+    .empty { color: var(--muted); padding: 1rem 0; }
+    .flash-new { animation: flashIn 0.8s ease; }
+    @keyframes flashIn {
+      from { transform: translateY(-6px); opacity: 0; background: #ecfeff; }
+      to { transform: none; opacity: 1; }
     }
-    .device-banner {
-      margin: 1rem 0 0;
-      padding: 0.85rem 1rem;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      background: #121b26;
-    }
-    .device-banner.online {
-      border-color: rgba(34, 160, 107, 0.55);
-      background: rgba(34, 160, 107, 0.12);
-    }
-    .device-banner.offline {
-      border-color: rgba(194, 65, 65, 0.55);
-      background: rgba(194, 65, 65, 0.12);
-    }
-    .device-banner .dot {
-      width: 12px; height: 12px; border-radius: 50%;
-      display: inline-block; margin-left: 0.5rem;
-    }
-    .device-banner.online .dot { background: #22a06b; box-shadow: 0 0 10px #22a06b; }
-    .device-banner.offline .dot { background: #c24141; }
-    .device-banner strong { font-size: 1.05rem; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="wrap" style="padding-top:0;padding-bottom:1rem;">
-      <h1>لوحة تحكم الدخول NFC (سحابية)</h1>
-      <p class="sub">إدارة المستخدمين والسجلات من الدومين — القطعة تتزامن عبر الإنترنت</p>
-      <div id="deviceBanner" class="device-banner offline">
-        <div>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <h1>لوحة تحكم الدخول</h1>
+        <p>مراقبة المسح المباشر · المستخدمون · الإحصاءات</p>
+      </div>
+      <div>
+        <div id="devicePill" class="device-pill">
           <span class="dot"></span>
-          <strong id="deviceBannerText">حالة القطعة: جاري التحقق...</strong>
-          <div class="hint" id="deviceBannerSub" style="margin:0.35rem 0 0;">—</div>
+          <span id="deviceText">جاري التحقق...</span>
         </div>
+        <div class="device-meta" id="deviceMeta">—</div>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <div class="wrap">
-    <div class="tabs">
-      <button class="tab active" data-tab="users">المستخدمون</button>
-      <button class="tab" data-tab="logs">السجلات</button>
-      <button class="tab" data-tab="status">الحالة</button>
-    </div>
+    <nav class="nav">
+      <button class="active" data-tab="dashboard">الرئيسية</button>
+      <button data-tab="users">المستخدمون</button>
+      <button data-tab="logs">السجلات</button>
+    </nav>
 
-    <section id="users" class="panel active">
-      <h2 style="margin-top:0;font-size:1.1rem;">إضافة / تحديث مستخدم</h2>
-      <div class="row cols-3">
-        <div>
-          <label>UID البطاقة</label>
-          <input id="uid" placeholder="مثال: A1B2C3D4" />
+    <section id="dashboard" class="panel active">
+      <div class="kpis">
+        <div class="kpi"><div class="label">إجمالي المسح</div><div class="value" id="kpiScans">0</div></div>
+        <div class="kpi ok"><div class="label">مسموح</div><div class="value" id="kpiOk">0</div></div>
+        <div class="kpi bad"><div class="label">مرفوض</div><div class="value" id="kpiBad">0</div></div>
+        <div class="kpi warn"><div class="label">المستخدمون</div><div class="value" id="kpiUsers">0</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>المسح خلال 24 ساعة</h2>
+          <div class="chart-wrap"><canvas id="hourlyChart"></canvas></div>
         </div>
-        <div>
-          <label>الاسم</label>
-          <input id="name" placeholder="اسم المستخدم" />
-        </div>
-        <div>
-          <label>الحالة</label>
-          <select id="active">
-            <option value="1">نشط</option>
-            <option value="0">موقوف</option>
-          </select>
-        </div>
-        <div>
-          <button id="saveUser">حفظ</button>
+        <div class="card">
+          <h2>نتيجة الدخول</h2>
+          <div class="chart-wrap"><canvas id="resultChart"></canvas></div>
         </div>
       </div>
-      <p class="hint">مرّر البطاقة على القارئ، ثم «استخدم آخر بطاقة» بعد ما القطعة ترسل المسح للسحابة.</p>
-      <div class="actions" style="margin-top:0.75rem;">
-        <button class="secondary small" id="useLastUid">استخدم آخر بطاقة</button>
-        <button class="secondary small" id="refreshUsers">تحديث القائمة</button>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>آخر عمليات المسح (مباشر)</h2>
+          <div class="live-feed" id="liveFeed"><div class="empty">لا توجد عمليات بعد</div></div>
+        </div>
+        <div class="card">
+          <h2>أكثر البطاقات نشاطاً</h2>
+          <div class="chart-wrap"><canvas id="topChart"></canvas></div>
+        </div>
       </div>
-      <table>
-        <thead>
-          <tr><th>الاسم</th><th>UID</th><th>الحالة</th><th>إجراء</th></tr>
-        </thead>
-        <tbody id="usersBody">
-          <tr><td colspan="4" class="muted">جاري التحميل...</td></tr>
-        </tbody>
-      </table>
+    </section>
+
+    <section id="users" class="panel">
+      <div class="card">
+        <h2>إضافة / تحديث مستخدم</h2>
+        <div class="row-form">
+          <div>
+            <label>UID البطاقة</label>
+            <input id="uid" placeholder="مثال: A1B2C3D4" />
+          </div>
+          <div>
+            <label>الاسم</label>
+            <input id="name" placeholder="اسم المستخدم" />
+          </div>
+          <div>
+            <label>الحالة</label>
+            <select id="active">
+              <option value="1">نشط</option>
+              <option value="0">موقوف</option>
+            </select>
+          </div>
+          <div><button class="action" id="saveUser">حفظ</button></div>
+        </div>
+        <div class="actions">
+          <button class="ghost" id="useLastUid">استخدم آخر بطاقة</button>
+          <button class="ghost" id="refreshUsers">تحديث</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>الاسم</th><th>UID</th><th>الحالة</th><th>إجراء</th></tr>
+          </thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
     </section>
 
     <section id="logs" class="panel">
-      <div class="actions">
-        <button class="secondary small" id="refreshLogs">تحديث السجلات</button>
-        <button class="danger small" id="clearLogs">مسح السجلات</button>
+      <div class="card">
+        <div class="actions" style="margin-top:0;">
+          <button class="ghost" id="refreshLogs">تحديث</button>
+          <button class="danger" id="clearLogs">مسح السجلات</button>
+        </div>
+        <div class="live-feed" id="logsBox"></div>
       </div>
-      <div id="logsBox" style="margin-top:0.75rem;"><div class="muted">جاري التحميل...</div></div>
-    </section>
-
-    <section id="status" class="panel">
-      <div class="status-box" id="statusBox"></div>
-      <p class="hint" style="margin-top:1rem;">ادخل من أي مكان عبر رابط Render أو الدومين الخاص بك.</p>
     </section>
   </div>
 
@@ -201,15 +314,18 @@
 
   <script>
     const toastEl = document.getElementById('toast');
+    let hourlyChart, resultChart, topChart;
+    let lastFeedKey = '';
+
     function toast(msg) {
       toastEl.textContent = msg;
       toastEl.classList.add('show');
       setTimeout(() => toastEl.classList.remove('show'), 2200);
     }
 
-    document.querySelectorAll('.tab').forEach(btn => {
+    document.querySelectorAll('.nav button').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
         document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
         btn.classList.add('active');
         document.getElementById(btn.dataset.tab).classList.add('active');
@@ -224,10 +340,145 @@
     }
 
     function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
     function escapeAttr(s) {
-      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function statusLabel(status) {
+      if (status === 'authorized') return { text: 'مسموح', cls: 'ok' };
+      if (status === 'inactive') return { text: 'موقوف', cls: 'warn' };
+      return { text: 'مرفوض', cls: 'bad' };
+    }
+
+    function formatTime(log) {
+      const t = Date.parse(log.received_at || '') || (Number(log.timestamp) * 1000) || 0;
+      if (!t) return '—';
+      return new Date(t).toLocaleString('ar-SA');
+    }
+
+    function renderFeed(targetId, events, animateFirst) {
+      const box = document.getElementById(targetId);
+      if (!events.length) {
+        box.innerHTML = '<div class="empty">لا توجد عمليات مسح بعد</div>';
+        return;
+      }
+      box.innerHTML = events.map((e, i) => {
+        const st = statusLabel(e.status);
+        const who = e.user_name || 'غير مسجل';
+        const cls = animateFirst && i === 0 ? ' flash-new' : '';
+        return `
+          <div class="scan-item ${escapeHtml(e.status || '')}${cls}">
+            <span class="tag ${st.cls}">${st.text}</span>
+            <div>
+              <div class="who">${escapeHtml(who)}</div>
+              <div class="meta">UID: ${escapeHtml(e.uid || '—')} · ${escapeHtml(formatTime(e))}</div>
+            </div>
+            <div class="meta">${escapeHtml(e.tx_id || '')}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function ensureCharts() {
+      const grid = '#eef2f6';
+      const tick = '#667788';
+      if (!hourlyChart) {
+        hourlyChart = new Chart(document.getElementById('hourlyChart'), {
+          type: 'line',
+          data: {
+            labels: [],
+            datasets: [
+              { label: 'الكل', data: [], borderColor: '#0f766e', backgroundColor: 'rgba(15,118,110,0.12)', fill: true, tension: 0.35 },
+              { label: 'مسموح', data: [], borderColor: '#047857', backgroundColor: 'transparent', tension: 0.35 },
+              { label: 'مرفوض', data: [], borderColor: '#be123c', backgroundColor: 'transparent', tension: 0.35 },
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { font: { family: 'IBM Plex Sans Arabic' } } } },
+            scales: {
+              x: { ticks: { color: tick, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { color: grid } },
+              y: { beginAtZero: true, ticks: { color: tick, precision: 0 }, grid: { color: grid } }
+            }
+          }
+        });
+      }
+      if (!resultChart) {
+        resultChart = new Chart(document.getElementById('resultChart'), {
+          type: 'doughnut',
+          data: {
+            labels: ['مسموح', 'مرفوض', 'موقوف'],
+            datasets: [{ data: [0, 0, 0], backgroundColor: ['#0f766e', '#be123c', '#b45309'], borderWidth: 0 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '62%',
+            plugins: { legend: { position: 'bottom', labels: { font: { family: 'IBM Plex Sans Arabic' } } } }
+          }
+        });
+      }
+      if (!topChart) {
+        topChart = new Chart(document.getElementById('topChart'), {
+          type: 'bar',
+          data: {
+            labels: [],
+            datasets: [{ label: 'عدد المسح', data: [], backgroundColor: '#0f766e', borderRadius: 8 }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { beginAtZero: true, ticks: { color: tick, precision: 0 }, grid: { color: grid } },
+              y: { ticks: { color: tick }, grid: { display: false } }
+            }
+          }
+        });
+      }
+    }
+
+    async function loadStatus() {
+      const s = await api('/api/status');
+      const pill = document.getElementById('devicePill');
+      const online = !!s.device_online;
+      pill.classList.toggle('online', online);
+      document.getElementById('deviceText').textContent = online ? 'القطعة متصلة' : 'القطعة غير متصلة';
+      document.getElementById('deviceMeta').textContent = online
+        ? `آخر تواصل قبل ${s.device_last_seen_sec ?? '—'} ث · ${s.device_ssid || '—'} · ${s.device_ip || '—'}`
+        : (s.device_last_seen ? `آخر ظهور: ${s.device_last_seen}` : 'بانتظار أول تواصل من القطعة');
+    }
+
+    async function loadStats() {
+      ensureCharts();
+      const stats = await api('/api/stats');
+      document.getElementById('kpiScans').textContent = stats.totals.scans;
+      document.getElementById('kpiOk').textContent = stats.totals.authorized;
+      document.getElementById('kpiBad').textContent = stats.totals.denied;
+      document.getElementById('kpiUsers').textContent = stats.totals.users;
+
+      hourlyChart.data.labels = stats.hourly.labels;
+      hourlyChart.data.datasets[0].data = stats.hourly.total;
+      hourlyChart.data.datasets[1].data = stats.hourly.authorized;
+      hourlyChart.data.datasets[2].data = stats.hourly.denied;
+      hourlyChart.update('none');
+
+      resultChart.data.datasets[0].data = [
+        stats.totals.authorized,
+        stats.totals.denied,
+        stats.totals.inactive
+      ];
+      resultChart.update('none');
+
+      topChart.data.labels = (stats.top_users || []).map(u => u.name);
+      topChart.data.datasets[0].data = (stats.top_users || []).map(u => u.count);
+      topChart.update('none');
+
+      const feedKey = (stats.recent[0] && (stats.recent[0].tx_id || stats.recent[0].received_at || stats.recent[0].uid)) || '';
+      const animate = feedKey && feedKey !== lastFeedKey && lastFeedKey !== '';
+      lastFeedKey = feedKey;
+      renderFeed('liveFeed', stats.recent || [], animate);
+      renderFeed('logsBox', stats.recent || [], false);
     }
 
     async function loadUsers() {
@@ -235,17 +486,17 @@
       const body = document.getElementById('usersBody');
       const users = data.users || [];
       if (!users.length) {
-        body.innerHTML = '<tr><td colspan="4" class="muted">لا يوجد مستخدمون بعد</td></tr>';
+        body.innerHTML = '<tr><td colspan="4" class="empty">لا يوجد مستخدمون بعد</td></tr>';
         return;
       }
       body.innerHTML = users.map(u => `
         <tr>
           <td>${escapeHtml(u.name || '')}</td>
           <td><code>${escapeHtml(u.uid || '')}</code></td>
-          <td><span class="badge ${u.active ? 'on' : 'off'}">${u.active ? 'نشط' : 'موقوف'}</span></td>
+          <td><span class="tag ${u.active ? 'ok' : 'warn'}">${u.active ? 'نشط' : 'موقوف'}</span></td>
           <td class="actions">
-            <button class="secondary small" onclick="toggleUser('${escapeAttr(u.uid)}', ${u.active ? 0 : 1}, '${escapeAttr(u.name || '')}')">${u.active ? 'إيقاف' : 'تفعيل'}</button>
-            <button class="danger small" onclick="deleteUser('${escapeAttr(u.uid)}')">حذف</button>
+            <button class="ghost" onclick="toggleUser('${escapeAttr(u.uid)}', ${u.active ? 0 : 1}, '${escapeAttr(u.name || '')}')">${u.active ? 'إيقاف' : 'تفعيل'}</button>
+            <button class="danger" onclick="deleteUser('${escapeAttr(u.uid)}')">حذف</button>
           </td>
         </tr>
       `).join('');
@@ -258,18 +509,19 @@
       if (!uid || !name) { toast('أدخل UID والاسم'); return; }
       await api('/api/users', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ uid, name, active })
       });
       toast('تم حفظ المستخدم');
       document.getElementById('name').value = '';
       await loadUsers();
+      await loadStats();
     }
 
     async function toggleUser(uid, active, name) {
       await api('/api/users', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ uid, name, active })
       });
       toast(active ? 'تم التفعيل' : 'تم الإيقاف');
@@ -281,6 +533,7 @@
       await api('/api/users?uid=' + encodeURIComponent(uid), { method: 'DELETE' });
       toast('تم الحذف');
       await loadUsers();
+      await loadStats();
     }
 
     async function useLastUid() {
@@ -290,66 +543,23 @@
       toast('تم تعبئة UID: ' + data.uid);
     }
 
-    async function loadLogs() {
-      const data = await api('/api/logs');
-      const box = document.getElementById('logsBox');
-      const lines = data.logs || [];
-      if (!lines.length) {
-        box.innerHTML = '<div class="muted">لا توجد سجلات</div>';
-        return;
-      }
-      box.innerHTML = lines.slice().reverse().map(l => `<div class="log-line">${escapeHtml(typeof l === 'string' ? l : JSON.stringify(l))}</div>`).join('');
-    }
-
     async function clearLogs() {
       if (!confirm('مسح كل السجلات؟')) return;
       await api('/api/logs/clear', { method: 'POST' });
       toast('تم مسح السجلات');
-      await loadLogs();
-    }
-
-    function updateDeviceBanner(s) {
-      const banner = document.getElementById('deviceBanner');
-      const text = document.getElementById('deviceBannerText');
-      const sub = document.getElementById('deviceBannerSub');
-      const online = !!s.device_online;
-      banner.classList.toggle('online', online);
-      banner.classList.toggle('offline', !online);
-      text.textContent = online ? 'حالة القطعة: متصلة' : 'حالة القطعة: غير متصلة';
-      if (online) {
-        const sec = s.device_last_seen_sec == null ? '—' : s.device_last_seen_sec + ' ث';
-        sub.textContent = `آخر تواصل قبل ${sec} · الشبكة: ${s.device_ssid || '—'} · IP: ${s.device_ip || '—'}`;
-      } else if (s.device_last_seen) {
-        sub.textContent = `آخر ظهور: ${s.device_last_seen} · تأكد من واي فاي 2.4 ورفع الفرموير`;
-      } else {
-        sub.textContent = 'ما وصل أي تواصل من القطعة بعد. ارفع الفرموير الجديد وشغّل واي فاي 2.4';
-      }
-    }
-
-    async function loadStatus() {
-      const s = await api('/api/status');
-      updateDeviceBanner(s);
-      document.getElementById('statusBox').innerHTML = `
-        <div class="stat"><span class="muted">حالة القطعة</span><b>${s.device_online ? 'متصلة ✅' : 'غير متصلة ❌'}</b></div>
-        <div class="stat"><span class="muted">آخر ظهور</span><b>${escapeHtml(s.device_last_seen || '—')}</b></div>
-        <div class="stat"><span class="muted">آخر بطاقة</span><b>${escapeHtml(s.last_uid || '—')}</b></div>
-        <div class="stat"><span class="muted">عدد المستخدمين</span><b>${s.user_count}</b></div>
-        <div class="stat"><span class="muted">شبكة القطعة</span><b>${escapeHtml(s.device_ssid || '—')}</b></div>
-        <div class="stat"><span class="muted">IP القطعة</span><b>${escapeHtml(s.device_ip || '—')}</b></div>
-      `;
+      await loadStats();
     }
 
     document.getElementById('saveUser').onclick = () => saveUser().catch(e => toast(e.message));
     document.getElementById('refreshUsers').onclick = () => loadUsers().catch(e => toast(e.message));
     document.getElementById('useLastUid').onclick = () => useLastUid().catch(e => toast(e.message));
-    document.getElementById('refreshLogs').onclick = () => loadLogs().catch(e => toast(e.message));
+    document.getElementById('refreshLogs').onclick = () => loadStats().catch(e => toast(e.message));
     document.getElementById('clearLogs').onclick = () => clearLogs().catch(e => toast(e.message));
 
-    Promise.all([loadUsers(), loadLogs(), loadStatus()]).catch(e => toast(e.message));
+    Promise.all([loadStatus(), loadStats(), loadUsers()]).catch(e => toast(e.message));
     setInterval(() => {
       loadStatus().catch(() => {});
-      if (document.getElementById('logs').classList.contains('active')) loadLogs().catch(() => {});
-      if (document.getElementById('users').classList.contains('active')) loadUsers().catch(() => {});
+      loadStats().catch(() => {});
     }, 4000);
   </script>
 </body>
