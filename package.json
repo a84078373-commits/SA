@@ -1,0 +1,14 @@
+{
+  "name": "nfc-access-project",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NFC access control - cloud dashboard",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "npm --prefix cloud start",
+    "install:cloud": "npm --prefix cloud install",
+    "postinstall": "npm --prefix cloud install"
+  }
+}

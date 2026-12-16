@@ -3,7 +3,6 @@ services:
     name: nfc-access-cloud
     runtime: node
     plan: free
-    rootDir: cloud
     buildCommand: npm install
     startCommand: npm start
     envVars:
